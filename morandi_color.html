@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>配色工坊 (Art & Science)</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --lock-color: #e74c3c;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background: var(--bg); 
+            margin: 0; 
+            padding: 30px 20px; 
+            color: var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { margin-bottom: 5px; font-weight: 800; letter-spacing: -0.5px; color: #333; }
+        p.subtitle { color: #7f8c8d; margin-bottom: 25px; font-size: 14px; opacity: 0.8; }
+
+        /* --- 核心控制区 (收纳式设计) --- */
+        .controls-wrapper {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* 美化的下拉菜单 */
+        .select-group {
+            position: relative;
+        }
+        select {
+            appearance: none;
+            padding: 10px 40px 10px 15px;
+            font-size: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background-color: #fff;
+            color: #333;
+            cursor: pointer;
+            font-weight: 600;
+            min-width: 200px;
+            transition: border 0.3s;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23333%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px top 50%;
+            background-size: 10px auto;
+        }
+        select:focus { border-color: var(--accent); outline: none; }
+
+        /* 数字输入 */
+        .input-group { display: flex; align-items: center; gap: 8px; }
+        input[type="number"] {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            width: 50px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            outline: none;
+        }
+        input[type="number"]:focus { border-color: var(--accent); }
+
+        /* 生成按钮 */
+        button.generate-btn {
+            padding: 10px 25px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+        button.generate-btn:hover { 
+            background: #1a252f; 
+            transform: translateY(-2px); 
+            box-shadow: 0 5px 15px rgba(44, 62, 80, 0.3); 
+        }
+
+        /* --- 图表预览 --- */
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .chart-title { font-size: 11px; color: #aaa; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+        canvas { width: 100%; height: 180px; }
+
+        /* --- 色卡区域 --- */
+        .palette {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: auto;
+        }
+
+        .color-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            transition: transform 0.2s;
+            position: relative;
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        .color-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+
+        /* 锁按钮 */
+        .lock-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 10;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .lock-btn:hover { background: white; transform: scale(1.1); }
+        .lock-btn.locked { color: var(--lock-color); box-shadow: inset 0 0 0 1.5px var(--lock-color); }
+
+        .color-preview { height: 110px; width: 100%; }
+        .color-info { padding: 12px; }
+        
+        .code-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            font-family: 'Monaco', monospace;
+            font-size: 12px;
+        }
+        .label { color: #bbb; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; }
+        .value { color: #444; cursor: pointer; font-weight: 600; transition: color 0.2s; }
+        .value:hover { color: var(--accent); }
+
+        .footer {
+            margin-top: 50px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #bdc3c7;
+            text-align: center;
+            letter-spacing: 1px;
+            opacity: 0.6;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🎨 全能配色工坊</h1>
+    <p class="subtitle">Designer & Scientist Color Palette Generator</p>
+
+    <div class="controls-wrapper">
+        
+        <div class="select-group">
+            <select id="modeSelect" onchange="onModeChange()">
+                <optgroup label="🌿 设计 (Design)">
+                    <option value="morandi">🌷 莫兰蒂 (Morandi)</option>
+                    <option value="macaron">🍬 马卡龙 (Macaron)</option>
+                    <option value="rococo">🏰 洛可可 (Rococo)</option>
+                </optgroup>
+                <optgroup label="🎨 艺术 (Art)">
+                    <option value="matisse">💃 马蒂斯 (Matisse)</option>
+                    <option value="mondrian">🔲 蒙德里安 (Mondrian)</option>
+                </optgroup>
+                <optgroup label="🔬 科学 (Science)">
+                    <option value="science">🧪 高对比分类 (High-Con)</option>
+                    <option value="viridis">📊 Viridis (热力图)</option>
+                    <option value="mako">🌊 Mako (冷色调)</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label style="font-size:12px; font-weight:bold; color:#999">数量</label>
+            <input type="number" id="count" value="5" min="2" max="12" onchange="generate()">
+        </div>
+
+        <button class="generate-btn" onclick="generate()">⚡ 生成 (Generate)</button>
+    </div>
+
+    <div class="chart-container">
+        <div class="chart-title">Real-time Chart Preview</div>
+        <canvas id="chartCanvas"></canvas>
+    </div>
+
+    <div class="palette" id="palette-container"></div>
+
+    <div class="footer">
+        Designed by DengQingyu
+    </div>
+
+    <script>
+        // --- 状态管理 ---
+        let currentColorsState = []; // { hex: string, locked: boolean }
+
+        // --- 核心数据配置 ---
+        
+        // 1. 固定色池 (Fixed Pools)
+        const pools = {
+            // 科学高对比
+            science: ['#E64B35', '#4DBBD5', '#00A087', '#3C5488', '#F39B7F', '#8491B4', '#91D1C2', '#DC0000', '#7E6148', '#B09C85'],
+            // 马蒂斯：高饱和，对比强烈 (红、蓝、绿、黄、橙)
+            matisse: ['#C93F32', '#005F9E', '#F2C335', '#43824F', '#E87A3D', '#9D4E87', '#2B2D42', '#D64045'],
+            // 蒙德里安：红黄蓝白黑灰
+            mondrian: ['#E30022', '#0078BF', '#FFD500', '#F0F0F0', '#1D1D1D', '#A0A0A0', '#DDDDDD', '#B31919']
+        };
+
+        // 2. 渐变锚点 (Gradients)
+        const gradients = {
+            viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
+            mako: ['#0b0405', '#35b779', '#3e9cba', '#91d5de', '#e3f7e3']
+        };
+
+        // --- 事件处理 ---
+        function onModeChange() {
+            // 切换模式时，通常解锁所有颜色以展示新风格，
+            // 除非用户希望保留特定颜色进行混搭（这里保留混搭功能，不强制重置）
+            generate();
+        }
+
+        function generate() {
+            const mode = document.getElementById('modeSelect').value;
+            const countInput = document.getElementById('count');
+            
+            // 简单校验
+            let n = parseInt(countInput.value);
+            if(n > 20) n = 20; if(n < 2) n = 2;
+            countInput.value = n;
+
+            // 1. 生成新颜色数组
+            let newColors = [];
+
+            switch(mode) {
+                case 'morandi': newColors = generateHSLAlgo(n, {s:[10,30], l:[55,75]}); break;
+                case 'macaron': newColors = generateHSLAlgo(n, {s:[50,75], l:[80,90]}); break; // 高亮，甜美
+                case 'rococo':  newColors = generateHSLAlgo(n, {s:[20,45], l:[75,90]}); break; // 粉嫩，优雅
+                case 'viridis': newColors = generateGradient(gradients.viridis, n); break;
+                case 'mako':    newColors = generateGradient(gradients.mako, n); break;
+                case 'science': newColors = generateFromPool(pools.science, n); break;
+                case 'matisse': newColors = generateFromPool(pools.matisse, n); break;
+                case 'mondrian':newColors = generateFromPool(pools.mondrian, n); break;
+                default: newColors = generateHSLAlgo(n, {s:[10,30], l:[55,75]});
+            }
+
+            // 2. 合并锁定状态
+            updateStateWithNewColors(newColors);
+
+            // 3. 渲染界面
+            renderPalette();
+            drawChart();
+        }
+
+        // --- 核心生成逻辑 ---
+
+        // 算法 A: HSL 动态生成 (莫兰蒂/马卡龙/洛可可)
+        // 使用色相切片保证区分度
+        function generateHSLAlgo(n, params) {
+            let result = [];
+            const step = 360 / n;
+            const startHue = Math.floor(Math.random() * 360);
+            
+            for (let i = 0; i < n; i++) {
+                let h = (startHue + i * step) % 360;
+                // 随机范围函数
+                const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+                
+                let s = rand(params.s[0], params.s[1]);
+                let l = rand(params.l[0], params.l[1]);
+
+                // 洛可可和马卡龙需要偶尔稍微偏移一点色相让它看起来更灵动
+                if (i % 2 === 0) l += 5; 
+
+                result.push(hslToHex(h, s, l));
+            }
+            return result;
+        }
+
+        // 算法 B: 渐变插值 (Viridis/Mako)
+        function generateGradient(stops, n) {
+            if (n === 1) return [stops[0]];
+            let result = [];
+            for (let i = 0; i < n; i++) {
+                let t = i / (n - 1); 
+                result.push(getColorAt(stops, t));
+            }
+            return result;
+        }
+
+        // 算法 C: 固定池循环 (Science/Matisse/Mondrian)
+        function generateFromPool(pool, n) {
+            let result = [];
+            // 如果需要的数量大于池子，就循环取
+            for(let i=0; i<n; i++) {
+                result.push(pool[i % pool.length]);
+            }
+            // 如果是蒙德里安或马蒂斯，为了避免看起来太机械，可以稍微随机打乱一下取值顺序? 
+            // 但科研模式最好固定。这里为了稳定暂不打乱。
+            return result;
+        }
+
+        // --- 辅助逻辑 ---
+
+        function updateStateWithNewColors(newColors) {
+            const n = newColors.length;
+            let tempState = [];
+            
+            for (let i = 0; i < n; i++) {
+                // 检查旧状态是否存在且锁定
+                if (i < currentColorsState.length && currentColorsState[i].locked) {
+                    tempState.push(currentColorsState[i]); // 保持旧的
+                } else {
+                    tempState.push({ hex: newColors[i], locked: false }); // 用新的
+                }
+            }
+            currentColorsState = tempState;
+        }
+
+        function renderPalette() {
+            const container = document.getElementById('palette-container');
+            container.innerHTML = '';
+            
+            currentColorsState.forEach((item, index) => {
+                const rgb = hexToRgbStr(item.hex);
+                const card = document.createElement('div');
+                card.className = 'color-card';
+                
+                const lockIcon = item.locked ? '🔒' : '🔓';
+                const lockClass = item.locked ? 'lock-btn locked' : 'lock-btn';
+
+                card.innerHTML = `
+                    <button class="${lockClass}" onclick="toggleLock(${index})" title="锁定颜色">
+                        ${lockIcon}
+                    </button>
+                    <div class="color-preview" style="background-color: ${item.hex}"></div>
+                    <div class="color-info">
+                        <div class="code-row">
+                            <span class="label">HEX</span>
+                            <span class="value" onclick="copyText('${item.hex}')">${item.hex}</span>
+                        </div>
+                        <div class="code-row">
+                            <span class="label">RGB</span>
+                            <span class="value" onclick="copyText('${rgb}')">${rgb}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleLock(index) {
+            if (currentColorsState[index]) {
+                currentColorsState[index].locked = !currentColorsState[index].locked;
+                renderPalette();
+            }
+        }
+
+        function drawChart() {
+            const canvas = document.getElementById('chartCanvas');
+            const ctx = canvas.getContext('2d');
+            const colors = currentColorsState.map(c => c.hex);
+            
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, rect.width, rect.height);
+
+            // 绘制分组柱状图效果
+            const barWidth = (rect.width - 40) / colors.length; 
+            const maxVal = rect.height - 30;
+
+            colors.forEach((color, i) => {
+                // 产生一个好看的伪随机高度
+                const heightFactor = 0.3 + (Math.abs(Math.sin((i + 1) * 137.5)) * 0.6); 
+                const barHeight = maxVal * heightFactor;
+                
+                const x = 20 + i * barWidth;
+                const y = rect.height - 10 - barHeight;
+
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.roundRect(x + 5, y, barWidth - 10, barHeight, 6); 
+                ctx.fill();
+                
+                // 加个圆点在上面装饰
+                ctx.beginPath();
+                ctx.arc(x + barWidth/2, y - 8, 3, 0, Math.PI*2);
+                ctx.fill();
+            });
+        }
+
+        // --- 基础转换函数 ---
+        function getColorAt(stops, t) {
+            if (t <= 0) return stops[0]; if (t >= 1) return stops[stops.length-1];
+            const segmentCount = stops.length - 1;
+            const globalT = t * segmentCount; 
+            const idx = Math.floor(globalT); 
+            const localT = globalT - idx; 
+            const c1 = hexToRgbObj(stops[idx]); const c2 = hexToRgbObj(stops[idx+1]);
+            return rgbToHex(Math.round(c1.r+(c2.r-c1.r)*localT), Math.round(c1.g+(c2.g-c1.g)*localT), Math.round(c1.b+(c2.b-c1.b)*localT));
+        }
+
+        function hslToHex(h, s, l) {
+            l /= 100; const a = s * Math.min(l, 1 - l) / 100;
+            const f = n => {
+                const k = (n + h / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+        }
+
+        function hexToRgbObj(hex) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return { r, g, b };
+        }
+        function rgbToHex(r, g, b) { return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase(); }
+        function hexToRgbStr(hex) { const o = hexToRgbObj(hex); return `${o.r}, ${o.g}, ${o.b}`; }
+        function copyText(text) { navigator.clipboard.writeText(text).then(() => alert('已复制: ' + text)); }
+
+        // 初始化
+        generate();
+        window.addEventListener('resize', drawChart);
+
+    </script>
+</body>
+</html>
